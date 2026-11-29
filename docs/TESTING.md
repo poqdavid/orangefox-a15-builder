@@ -73,9 +73,11 @@ Device:
 - [ ] Touch on both panel types if you can borrow one (Zinitix ZT7650M and
       FocalTech FT3418). `adb shell cat /proc/tsp_msg` says which driver
       bound. On a Zinitix panel the screen goes black for about a second
-      before OrangeFox appears, and touch works straight away.
-      `/tmp/recovery.log` should have `zinitix_touch: Zinitix touch is up`
-      and `display_cycle: display on`, and `/proc/tsp_msg` should say
+      before OrangeFox appears, and touch answers within a few seconds of
+      it appearing. `/tmp/recovery.log` should have
+      `zinitix_touch: Zinitix touch is up`,
+      `zinitix_touch: panel driver set up after` and
+      `display_cycle: display on`, and `/proc/tsp_msg` should say
       `Firmware image zt7650m_a15.bin not available` with no `[UPGRADE]`
       lines. On a FocalTech panel, `/tmp/recovery.log` should say there is
       no Zinitix touch controller
