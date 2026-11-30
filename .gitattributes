@@ -1,0 +1,5 @@
+# A .patch file is a diff, so its unchanged lines start with a space:
+# blank ones end in it and tab-indented ones put it before the tabs.
+# Git would report both as whitespace errors and offer to fix them,
+# which would break the patch.
+*.patch -whitespace
