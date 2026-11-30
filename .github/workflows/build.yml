@@ -87,6 +87,30 @@ jobs:
           cd "$RUNNER_TEMP/fox-sync"
           ./orangefox_sync.sh --branch "$FOX_BRANCH" --path "$GITHUB_WORKSPACE/fox"
 
+      - name: Apply source patches
+        run: |
+          # patches/<path>/*.patch carry fixes OrangeFox has not merged yet,
+          # each applied to fox/<path>. One that the sources already contain
+          # is skipped, so the build keeps working once OrangeFox takes it.
+          # One that fails both ways stops the build, because the image
+          # would otherwise ship without the fix and nobody would notice.
+          mapfile -t patches < <(cd builder/patches 2>/dev/null && find . -name '*.patch' | sort)
+          for patch in "${patches[@]}"; do
+            patch=${patch#./}
+            project=fox/$(dirname "$patch")
+            file=$GITHUB_WORKSPACE/builder/patches/$patch
+            if git -C "$project" apply --check "$file" 2>/dev/null; then
+              git -C "$project" apply "$file"
+              echo "Applied $patch"
+            elif git -C "$project" apply --check --reverse "$file" 2>/dev/null; then
+              echo "Skipped $patch, $project already has it"
+            else
+              echo "::error::$patch no longer applies to $project"
+              git -C "$project" apply --check "$file"
+              exit 1
+            fi
+          done
+
       - name: Clone device tree
         env:
           TREE_URL: ${{ inputs.tree_url }}

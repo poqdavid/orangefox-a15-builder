@@ -16,9 +16,10 @@ Actions → **Build OrangeFox (a15)** → Run workflow:
 | `patch_version` | empty | overrides `FOX_MAINTAINER_PATCH_VERSION` from `vendorsetup.sh` |
 | `draft_release` | off | attach the files to a draft release |
 
-The job syncs pristine OrangeFox sources with the official sync script,
-runs `tools/preflight.py` on the tree, builds `mka adbd recoveryimage`,
-checks the image with `tools/check-image.py`, and uploads:
+The job syncs OrangeFox sources with the official sync script, applies
+the fixes in `patches/` (see below), runs `tools/preflight.py` on the
+tree, builds `mka adbd recoveryimage`, checks the image with
+`tools/check-image.py`, and uploads:
 
 - `OrangeFox-*.img` and `OrangeFox-*.zip`
 - `OrangeFox-*-odin.tar` (recovery.img for Odin's AP slot)
@@ -30,11 +31,24 @@ checks the image with `tools/check-image.py`, and uploads:
 git clone https://gitlab.com/OrangeFox/sync.git && cd sync
 ./orangefox_sync.sh --branch 12.1 --path ~/fox_12.1
 cd ~/fox_12.1
+git -C bootable/recovery apply ~/orangefox-a15-builder/patches/bootable/recovery/*.patch
 git clone https://github.com/poqdavid/android_device_samsung_a15 -b fox_12.1 device/samsung/a15
 source build/envsetup.sh
 lunch twrp_a15-eng
 mka adbd recoveryimage
 ```
+
+## Source patches
+
+`patches/<path>/*.patch` are fixes for the OrangeFox sources that
+OrangeFox has not merged yet. The workflow applies each one to
+`fox/<path>`, skips one the sources already contain, and stops the build
+if one no longer applies. Each patch starts with its commit message, so
+it can go upstream as it is.
+
+| Patch | Fixes |
+|-------|-------|
+| `bootable/recovery/0001-mtp-Send-dates-in-GetObjectPropList-as-strings.patch` | MTP on Linux. The recovery sent file dates as numbers where MTP expects strings, and libmtp (gvfs, KDE, mtp-tools) crashed on the first folder listing |
 
 ## Tools
 

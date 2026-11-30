@@ -54,7 +54,12 @@ Basic:
       Android and back
 - [ ] Built-in features: terminal, file manager, Fox addons, reboot to
       system/recovery/download/power off
-- [ ] MTP in recovery
+- [ ] MTP in recovery, without toggling it first. On Linux, `mtp-detect`
+      and `mtp-folders` (package `mtp-tools`) finish without a
+      segmentation fault, and the file manager opens the storage and shows
+      file dates. A segfault means the build lacks the
+      `patches/bootable/recovery` MTP date fix. On Windows, Explorer
+      shows the files with their dates
 
 Advanced:
 
@@ -90,7 +95,14 @@ Device:
       `adb shell cat /sys/class/power_supply/battery/current_now` is
       positive, and `adb shell "logcat -b kernel -d | grep 'usb configured'"`
       shows `0 -> 475`. Without the tree's ss_mon function the battery
-      driver keeps the port at 100 mA and the battery drains
+      driver keeps the port at 100 mA and the battery drains. How much
+      the battery gains depends on the port, and
+      `adb shell "logcat -b kernel -d | grep sec_bat_monitor_work | tail -n 1"`
+      says which kind it is. With `rp(3)` (a USB-C port offering 3 A)
+      expect about +1000 mA. With `rp(1)` (default USB power, which every
+      USB-A port offers) the PC gives 475 mA, about what the phone uses
+      with the screen lit, so `current_now` stays near 0 until the screen
+      turns off. Android gets the same 475 mA there
 - [ ] CPU temperature in the status bar, close to what Android shows for
       `soc_max`; `adb shell "ls -l /tmp/cpu_temp"` points at a
       thermal zone and `adb shell "dmesg | grep cpu_temp"` names it. Needs

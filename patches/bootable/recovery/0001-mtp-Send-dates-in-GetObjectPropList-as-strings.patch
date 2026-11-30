@@ -1,0 +1,60 @@
+mtp: Send dates in GetObjectPropList as strings
+
+Node keeps DATE_MODIFIED and DATE_ADDED as seconds and
+ORIGINAL_RELEASE_DATE as a placeholder year, all typed UINT64, and
+getObjectPropertyList sent them the way they are stored. MTP types
+these properties as DateTime strings ("YYYYMMDDThhmmss"), and
+GetObjectPropDesc and GetObjectPropValue already describe and send
+them that way, so the list contradicted the rest of the responder.
+
+libmtp's ptp_object_want takes the value of a date property from
+this list as a string pointer without checking the type code, so a
+UINT64 date is dereferenced as an address. With libmtp 1.1.23,
+gvfsd-mtp, mtp-detect and mtp-folders crash on the first
+GetObjectPropList, and Linux file managers never show the storage.
+
+Send the two dates through formatDateTime, as getObjectPropertyValue
+does, and send an empty string, which MTP reads as unknown, for the
+release date.
+
+diff --git a/mtp/ffs/MtpStorage.cpp b/mtp/ffs/MtpStorage.cpp
+index 8c67b5b..77294a0 100755
+--- a/mtp/ffs/MtpStorage.cpp
++++ b/mtp/ffs/MtpStorage.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include "MtpDebug.h"
+ #include "MtpStorage.h"
++#include "MtpUtils.h"
+ #include "btree.hpp"
+ 
+ #include <sys/types.h>
+@@ -606,6 +607,28 @@ int MtpStorage::getObjectPropertyList(MtpObjectHandle handle, uint32_t format, u
+ 								p.datatype, p.intvalue);
+ 				packet.putUInt32(p.handle);
+ 				packet.putUInt16(p.property);
++				// Node keeps dates as seconds, but MTP defines them as
++				// "YYYYMMDDThhmmss" strings, and GetObjectPropDesc and
++				// GetObjectPropValue already send them that way. libmtp takes
++				// a date from this list as a string pointer without checking
++				// the type code, so sending the number crashes gvfs and
++				// mtp-tools on Linux hosts as soon as they list a folder.
++				if (p.property == MTP_PROPERTY_DATE_MODIFIED ||
++						p.property == MTP_PROPERTY_DATE_ADDED) {
++						char date[20];
++						formatDateTime(p.intvalue, date, sizeof(date));
++						packet.putUInt16(MTP_TYPE_STR);
++						packet.putString(date);
++						continue;
++				}
++				// The stored release date is a placeholder year, not a date.
++				// An empty string means unknown, and it is what
++				// GetObjectPropValue sends for it.
++				if (p.property == MTP_PROPERTY_ORIGINAL_RELEASE_DATE) {
++						packet.putUInt16(MTP_TYPE_STR);
++						packet.putString("");
++						continue;
++				}
+ 				packet.putUInt16(p.datatype);
+ 				switch (p.datatype) {
+ 						case MTP_TYPE_INT8:
