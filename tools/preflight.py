@@ -280,12 +280,23 @@ def check_fstab(tree):
     flags = parse_fstab(flags_path) if os.path.isfile(flags_path) else []
 
     v2_mounts = {}
+    # TWRP reads its own flags (display=, backup= ...) of a v2 line from the
+    # fs_mgr column, so storage found by hotplug can be named there
+    v2_flags = {}
     for e in fstab:
         if e[0].startswith("/") and not e[0].startswith("/dev/") and not e[0].startswith("/devices/"):
             v2_mounts.setdefault(e[0], e)  # v1 style line
         else:
             v2_mounts.setdefault(e[1], e)
+            if len(e) > 4:
+                v2_flags.setdefault(e[1], e[4])
     flag_map = {e[0]: " ".join(e[3:]) if len(e) > 3 else "" for e in flags}
+
+    # A block device in twrp.flags replaces the one in recovery.fstab, which
+    # for a /devices/ line means the hotplug match never happens
+    for mnt, e in v2_mounts.items():
+        if e[0].startswith("/devices/") and mnt in flag_map:
+            fail(f"{mnt} is matched by hotplug in recovery.fstab but also has a block device in twrp.flags")
 
     # Rule E: no backup/flash for individual logical partitions
     bad = []
@@ -304,10 +315,10 @@ def check_fstab(tree):
 
     # Rule A/B/C: storage mount points
     def has(mnt, pattern=None):
-        fl = flag_map.get(mnt)
-        if fl is None:
+        found = [fl for fl in (flag_map.get(mnt), v2_flags.get(mnt)) if fl is not None]
+        if not found:
             return False
-        return pattern is None or re.search(pattern, fl) is not None
+        return pattern is None or any(re.search(pattern, fl) for fl in found)
 
     if "/sdcard1" in v2_mounts or "/sdcard1" in flag_map:
         ok("MicroSD at /sdcard1")

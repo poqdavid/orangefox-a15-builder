@@ -34,7 +34,7 @@ partitions and sizes after a firmware update.
 | Partitions in fstab | all 20 exist, including dtbo, vbmeta_system, vbmeta_vendor | confirmed |
 | EFS | `efs` (Android: `/mnt/vendor/efs`) is `/efs` in recovery; `sec_efs` (Android: `/efs`) is `/sec_efs` | confirmed |
 | `/sdcard1` | `/dev/block/mmcblk0p1` (`mmcblk0` is the MicroSD; storage is UFS) | confirmed in Android; check in recovery |
-| `/usb_otg` | `/dev/block/sdd1` (first SCSI disk after the UFS LUNs `sda`-`sdc`) | not tested: check with an OTG drive in recovery (`ls /dev/block/sd*`) |
+| `/usb_otg` | any disk on `/devices/platform/soc/mt_usb*`, found by hotplug as in the stock fstab and the TWRP tree (a fixed `sdd1` missed drives plugged in while OrangeFox runs) | not tested: plug a drive in while OrangeFox runs; the log shows `Found a match 'sdX'` and USB-Storage opens |
 | Touch drivers | `zt7650m_ts.ko`, `focaltech_ts_ft3418.ko` and `tuihw-inf.ko` in `vendor_dlkm` | confirmed |
 
 ## Test suite
