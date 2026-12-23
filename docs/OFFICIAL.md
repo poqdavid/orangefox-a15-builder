@@ -18,9 +18,10 @@ Sources: [Road to be an official maintainer](https://wiki.orangefox.tech/dev/mai
 - [ ] Pass the test suite in [TESTING.md](TESTING.md). Fix what you can and
       write down everything you can't (bugs that aren't fixed don't
       disqualify you, as long as every release documents them).
-- [ ] Keep one recovery log per test operation, plus `install.log` and
-      `post-install.log` from flashing the OrangeFox zip. The application is
-      rejected without them.
+- [ ] Have testers run `tools/test-suite.py` on the release
+      ([TESTERS.md](TESTERS.md)). It takes one recovery log per operation,
+      plus `install.log` and `post-install.log` from flashing the OrangeFox
+      zip. The application is rejected without them.
 - [ ] Host the complete device tree on **GitLab** (your account), default
       branch `fox_12.1`.
 - [ ] Open an XDA thread for the unofficial build and maintain it. Wait **at
@@ -31,6 +32,21 @@ Sources: [Road to be an official maintainer](https://wiki.orangefox.tech/dev/mai
 
 Requirements: Telegram, GitLab and OrangeFox Discord accounts, the device in
 hand, and a tree that already follows the guidelines.
+
+Merge the testers' zips into one package:
+
+```bash
+tools/test-suite.py pack tester1.zip tester2.zip \
+    --tree https://gitlab.com/<you>/android_device_samsung_a15 \
+    --thread https://xdaforums.com/t/<thread>
+```
+
+It takes the best log for each test, only from the newest build in them, so
+all the logs are of the same release. It lists what is missing and writes the
+package and a draft of the message. Run the missing tests, or have another
+tester run them, and pack again until it says "Complete". A failed test does
+not block that, but it has to be a known issue in the XDA thread. Read through
+the logs once before posting them.
 
 Post in `#apply-for-maintainer` on the OrangeFox Discord with:
 

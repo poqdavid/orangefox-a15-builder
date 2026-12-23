@@ -62,6 +62,7 @@ it can go upstream as it is.
 | `tools/tee-info.sh` | phone (root) | Reports what /data decryption depends on: the real and the reported Android version and patch levels, the patch level in the boot/recovery headers, the TEE (TEEGRIS), keymint and gatekeeper services and their init scripts, the trusted apps, and which lock screen protectors are in use. Read-only |
 | `tools/pull-tee-files.py <dir>` | PC (adb) | Copies the TEE stack from a rooted phone on stock firmware: the services above, every library they load (followed recursively), the trusted apps, vintf fragments and build.prop files, with a `MANIFEST.tsv`; writes `<dir>.zip` |
 | `tools/install-tee-files.py <dir or zip> --tree <tree>` | PC | Installs the TEE services, the gatekeeper module and every library they need from `pull-tee-files.py` output into the tree, writes `tee-files.txt` (firmware, patch levels, checksums) and sets `PLATFORM_SECURITY_PATCH` to the firmware's |
+| `tools/test-suite.py` | PC (adb) | Walks a tester through OrangeFox's test suite, takes one checked log per test without serial numbers or personal file names, and merges the results into the package for the maintainer application |
 
 ### Refreshing the prebuilts from newer firmware
 
@@ -100,4 +101,5 @@ any difference between the stock image layout and `BoardConfig.mk`. Use
 ## Docs
 
 - [docs/TESTING.md](docs/TESTING.md): first boot, values to verify, test suite, known limitations
+- [docs/TESTERS.md](docs/TESTERS.md): instructions for testers, with `tools/test-suite.py`
 - [docs/OFFICIAL.md](docs/OFFICIAL.md): steps from unofficial builds to official maintainership

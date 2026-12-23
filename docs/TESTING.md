@@ -1,8 +1,13 @@
 # Testing the a15 build
 
-Collect a recovery log for every operation (Menu → Logs → copy to MicroSD,
-or `adb pull /tmp/recovery.log`) and name it after the test. Without
-decryption, save logs to MicroSD or OTG, not internal storage.
+For the tests an OrangeFox application needs, use `tools/test-suite.py`. It
+takes one log per test and checks it; [TESTERS.md](TESTERS.md) explains it for
+testers. The lists below go further and are for finding problems in a build.
+
+For anything the script does not cover, collect a recovery log per operation
+(Menu → Logs → copy to MicroSD, or `adb pull /tmp/recovery.log`) and name it
+after the test. Without decryption, save logs to MicroSD or OTG, not internal
+storage.
 
 ## First boot
 
