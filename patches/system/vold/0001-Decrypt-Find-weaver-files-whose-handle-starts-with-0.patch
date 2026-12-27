@@ -1,0 +1,60 @@
+Decrypt: Find weaver files whose handle starts with 0
+
+Android names the files of a lock screen protector after its handle,
+padded to 16 hex digits ("%016x"). getHandle returns the handle without
+leading zeros. Get_Spblob_Data retries with them for the pwd, spblob and
+secdis files, but Is_Weaver and Get_Weaver_Data do not.
+
+So with handle 1c99be978a75d16 the file 01c99be978a75d16.weaver was not
+found, decryption fell back to secdis, which a device with weaver does
+not have, and /data could not be decrypted:
+
+  Is_Weaver
+  using secdis to decrypt spblob
+  Failed to get secdis data
+  Failed to decrypt user 0
+
+The handle is random and new at every lock screen change, with or
+without a password, so this hits about one in 16 of them.
+
+Look for the padded names in both functions. getHandle has to stay as it
+is, since Android does not pad the handle in the name of the keystore
+key ("%x").
+
+diff --git a/Decrypt.cpp b/Decrypt.cpp
+index d9f034b..79d5aab 100755
+--- a/Decrypt.cpp
++++ b/Decrypt.cpp
+@@ -356,12 +356,9 @@ struct weaver_data_struct {
+  * https://android.googlesource.com/platform/frameworks/base/+/android-8.0.0_r23/services/core/java/com/android/server/locksettings/SyntheticPasswordManager.java#768 */
+ bool Get_Weaver_Data(const std::string& spblob_path, const std::string& handle_str, weaver_data_struct *wd) {
+ 	printf("Get_Weaver_Data\n");
+-	std::string weaver_file = spblob_path + handle_str + ".weaver";
+ 	std::string weaver_data;
+-	if (!android::base::ReadFileToString(weaver_file, &weaver_data)) {
+-		printf("Failed to read '%s'\n", weaver_file.c_str());
++	if (!Get_Spblob_Data(spblob_path, handle_str, ".weaver", "weaver", &weaver_data))
+ 		return false;
+-	}
+ 	// output_hex(weaver_data.data(), weaver_data.size());printf("\n");
+ 	const unsigned char* byteptr = (const unsigned char*)weaver_data.data();
+ 	wd->version = *byteptr;
+@@ -603,10 +600,14 @@ userid_t fakeUid(const userid_t uid) {
+ 
+ bool Is_Weaver(const std::string& spblob_path, const std::string& handle_str) {
+ 	printf("Is_Weaver\n");
+-	std::string weaver_file = spblob_path + handle_str + ".weaver";
+-	struct stat st;
+-	if (stat(weaver_file.c_str(), &st) == 0)
+-		return true;
++	// Android pads the handle to 16 digits in the file names, but handle_str has
++	// no leading zeros. Missing the file here means looking for secdis instead,
++	// which a device with weaver doesn't have, so decryption fails.
++	for (const char* zeros : {"", "0", "00"}) {
++		std::string weaver_file = spblob_path + zeros + handle_str + ".weaver";
++		if (android::vold::pathExists(weaver_file))
++			return true;
++	}
+ 	return false;
+ }
+ 

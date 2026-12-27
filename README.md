@@ -32,6 +32,7 @@ git clone https://gitlab.com/OrangeFox/sync.git && cd sync
 ./orangefox_sync.sh --branch 12.1 --path ~/fox_12.1
 cd ~/fox_12.1
 git -C bootable/recovery apply ~/orangefox-a15-builder/patches/bootable/recovery/*.patch
+git -C system/vold apply ~/orangefox-a15-builder/patches/system/vold/*.patch
 git clone https://github.com/poqdavid/android_device_samsung_a15 -b fox_12.1 device/samsung/a15
 source build/envsetup.sh
 lunch twrp_a15-eng
@@ -49,6 +50,7 @@ it can go upstream as it is.
 | Patch | Fixes |
 |-------|-------|
 | `bootable/recovery/0001-mtp-Send-dates-in-GetObjectPropList-as-strings.patch` | MTP on Linux. The recovery sent file dates as numbers where MTP expects strings, and libmtp (gvfs, KDE, mtp-tools) crashed on the first folder listing |
+| `system/vold/0001-Decrypt-Find-weaver-files-whose-handle-starts-with-0.patch` | /data decryption after about one in 16 lock screen changes. The recovery did not find the weaver file when the lock's random handle started with a zero |
 
 ## Tools
 
