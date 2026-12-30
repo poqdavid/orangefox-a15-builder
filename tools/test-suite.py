@@ -47,6 +47,9 @@ FIRST, SECOND = "recovery-1-before-reboot.log", "recovery-2-after-reboot.log"
 SAVED = r".*?Saved settings file values to"
 LOADED = r"InfoManager loading from '[^']*\.foxs'"
 
+# A drive with a partition table is mounted at /usb_otg-1, not at /usb_otg
+OTG = r"/usb_otg(?:-\d+)?"
+
 # What each operation looks like in the log. Used to spot a log that holds
 # more than one, which breaks the "separate log for each operation" rule.
 OPERATIONS = {
@@ -155,14 +158,19 @@ TESTS = [
          op="backup", collect="sdcard"),
     Test("otg-read", "Read a USB drive (OTG)", "External SD card / OTG can be read",
          ["Unplug the phone from the PC and plug in a USB drive with an OTG adapter.",
-          "In Files, open USB-Storage and copy a small file from it to " + PHONE_DIR + ".",
-          "Do not reboot. Remove the drive and connect the phone to the PC again."],
-         [("recovery.log", r"\bcp\b[^\n]*/usb_otg/", "a file was copied from the drive")]),
+          "In Files, open the drive (USB-Storage or Storage 1) and copy a small file from it to",
+          PHONE_DIR + ".",
+          "Do not reboot. Remove the drive, connect the phone to the PC again, and only then",
+          "press Enter. The PC loses the phone while the drive is in it, that is normal."],
+         [("recovery.log", r"\bcp\b[^\n]*" + OTG + r"/|^" + OTG + r" \| \S+ \| Size: [1-9]",
+           "the drive was mounted or a file was copied from it")]),
     Test("otg-backup", "Backup to a USB drive (OTG)", "Backup to external SD card / OTG",
          ["Unplug the phone from the PC and plug in the USB drive.",
-          "Choose USB-Storage as the storage for the backup and back up Boot to it.",
-          "Do not reboot. Remove the drive and connect the phone to the PC again."],
-         [("recovery.log", r"\* Backup Folder: /usb_otg/", "it went to the USB drive"),
+          "Choose the drive (USB-Storage or Storage 1) as the storage for the backup and back up",
+          "Boot to it.",
+          "Do not reboot. Remove the drive, connect the phone to the PC again, and only then",
+          "press Enter. The PC loses the phone while the drive is in it, that is normal."],
+         [("recovery.log", r"\* Backup Folder: " + OTG + "/", "it went to the USB drive"),
           ("recovery.log", r"\[BACKUP COMPLETED IN", "the backup completed")],
          op="backup"),
     Test("features", "Built-in features", "Built-in features",
@@ -457,10 +465,14 @@ def attempt(phone, test, folder, files):
         return False
     if test.collect == "flashlight":
         on = phone.sh(f"cat {TORCH}")
+        if on in ("", "0"):
+            input("  The phone says the flashlight is off. Turn it on, leave it on, and press Enter: ")
+            on = phone.sh(f"cat {TORCH}")
         input("  Now turn it off and press Enter: ")
         off = phone.sh(f"cat {TORCH}")
         with open(os.path.join(folder, "flashlight.txt"), "w", encoding="utf-8") as f:
-            f.write(f"{TORCH}\non: {on}\noff: {off}\n")
+            f.write(f"{TORCH}\non: {on}\noff: {off}\n\nKernel log:\n"
+                    + phone.sh("dmesg | grep sm5714-fled | tail -n 20") + "\n")
     if test.collect == "sdcard":
         with open(os.path.join(folder, "mounts.txt"), "w", encoding="utf-8") as f:
             f.write(phone.sh("grep ' /sdcard1 ' /proc/mounts; df -h /sdcard1") + "\n")
@@ -469,10 +481,12 @@ def attempt(phone, test, folder, files):
         return False
 
     if test.after:
-        print("  Rebooting to recovery again ...")
+        # Not with adb: OrangeFox saves its settings when it reboots the phone
+        # itself, so an adb reboot loses them and the test would fail wrongly
+        print("  Now reboot to recovery on the phone, with OrangeFox's own Reboot page.")
         if test.locked:
             print_steps(test.after)
-        phone.boot_recovery()
+        phone.wait(started)
         if not test.locked:
             print_steps(test.after)
         input("  Press Enter when that is done: ")
@@ -507,6 +521,10 @@ def run_test(phone, test, session, files):
         print("  The log shows:")
         show(checks)
         answer = ask("  Did it work on the phone? y = yes, n = no, r = repeat the test: ", ("y", "n", "r"))
+        if answer == "y" and any(ok is False for ok, _ in checks):
+            print("  OrangeFox only counts what the log shows, and something is MISSING above.")
+            answer = ask("  Repeat the test? [y/n] ", ("y", "n"))
+            answer = "r" if answer == "y" else "y"
         if answer != "r":
             break
     note = ""
@@ -543,6 +561,24 @@ def cmd_list(args):
         print(f"{i:2}  {test.name:15} {test.title:38} {result.get('status', '-')}{note}")
 
 
+def drop_old_build(phone, session):
+    """Forget results from another build, as all logs have to be of one release."""
+    if not any(r.get("built") for r in session.data["results"].values()):
+        return
+    if not phone.ready():
+        print("\nRebooting to recovery to see which build is installed ...")
+        phone.boot_recovery()
+    build = phone.sh("grep -m1 '^\\[Build date\\]' /tmp/recovery.log").partition(":")[2].strip()
+    old = [n for n, r in session.data["results"].items() if r.get("built") and r["built"] != build]
+    if build and old:
+        print(f"\nThe phone has the build of {build}. These results are from another build:\n"
+              f"  {', '.join(old)}")
+        if ask("  Run them again? [y/n] ", ("y", "n")) == "y":
+            for name in old:
+                del session.data["results"][name]
+            session.save()
+
+
 def cmd_run(args):
     unknown = [n for n in args.tests if n not in BY_NAME]
     if unknown:
@@ -562,8 +598,10 @@ def cmd_run(args):
         session.data["tester"] = input("\nYour name for the credits (Telegram, XDA or GitHub): ").strip()
         session.save()
 
-    todo = [BY_NAME[n] for n in args.tests] or [t for t in TESTS if not session.result(t)]
     try:
+        if not args.tests:
+            drop_old_build(phone, session)
+        todo = [BY_NAME[n] for n in args.tests] or [t for t in TESTS if not session.result(t)]
         for test in todo:
             if not run_test(phone, test, session, files):
                 break

@@ -54,13 +54,17 @@ and waits for Enter. Then it shows what the log proves:
 - If something really doesn't work, answer `n` and describe it. That is just as
   useful, and the script adds the logs needed to fix it.
 - **Do only what the test asks, and don't reboot by hand**, unless it tells you
-  to. The recovery's log is lost at every reboot.
+  to. The recovery's log is lost at every reboot. When it does ask for a reboot,
+  use OrangeFox's own Reboot page.
 
 You can stop with `q` and run the same command later to continue. To repeat one
 test, name it:
 
     python3 test-suite.py list
     python3 test-suite.py run backup restore
+
+All logs have to be from the same release. After installing a newer one, start
+`run` again and it offers to repeat the tests from the old build.
 
 ## Send it
 
@@ -75,8 +79,9 @@ and the names of personal files. It can't know every private detail, so use the
 ## If something goes wrong
 
 - **"Still waiting for OrangeFox"**: enter the PIN or recovery password if it
-  asks for one, otherwise check the cable. After an OTG test, unplug the drive
-  first.
+  asks for one, otherwise check the cable. In an OTG test the PC loses the phone
+  while the drive is in it. That is normal: unplug the drive and connect the PC
+  again before you press Enter.
 - **"adb not found"**: install platform-tools, or run the script from the folder
   that has `adb` in it on Windows.
 - **The phone doesn't start OrangeFox any more**: hold Volume Up and Power with
