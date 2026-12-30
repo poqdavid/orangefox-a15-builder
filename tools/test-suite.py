@@ -47,9 +47,6 @@ FIRST, SECOND = "recovery-1-before-reboot.log", "recovery-2-after-reboot.log"
 SAVED = r".*?Saved settings file values to"
 LOADED = r"InfoManager loading from '[^']*\.foxs'"
 
-# A drive with a partition table is mounted at /usb_otg-1, not at /usb_otg
-OTG = r"/usb_otg(?:-\d+)?"
-
 # What each operation looks like in the log. Used to spot a log that holds
 # more than one, which breaks the "separate log for each operation" rule.
 OPERATIONS = {
@@ -158,19 +155,17 @@ TESTS = [
          op="backup", collect="sdcard"),
     Test("otg-read", "Read a USB drive (OTG)", "External SD card / OTG can be read",
          ["Unplug the phone from the PC and plug in a USB drive with an OTG adapter.",
-          "In Files, open the drive (USB-Storage or Storage 1) and copy a small file from it to",
-          PHONE_DIR + ".",
+          "In Files, open USB-Storage and copy a small file from it to " + PHONE_DIR + ".",
           "Do not reboot. Remove the drive, connect the phone to the PC again, and only then",
           "press Enter. The PC loses the phone while the drive is in it, that is normal."],
-         [("recovery.log", r"\bcp\b[^\n]*" + OTG + r"/|^" + OTG + r" \| \S+ \| Size: [1-9]",
+         [("recovery.log", r"\bcp\b[^\n]*/usb_otg/|^/usb_otg \| \S+ \| Size: [1-9]",
            "the drive was mounted or a file was copied from it")]),
     Test("otg-backup", "Backup to a USB drive (OTG)", "Backup to external SD card / OTG",
          ["Unplug the phone from the PC and plug in the USB drive.",
-          "Choose the drive (USB-Storage or Storage 1) as the storage for the backup and back up",
-          "Boot to it.",
+          "Choose USB-Storage as the storage for the backup and back up Boot to it.",
           "Do not reboot. Remove the drive, connect the phone to the PC again, and only then",
           "press Enter. The PC loses the phone while the drive is in it, that is normal."],
-         [("recovery.log", r"\* Backup Folder: " + OTG + "/", "it went to the USB drive"),
+         [("recovery.log", r"\* Backup Folder: /usb_otg/", "it went to the USB drive"),
           ("recovery.log", r"\[BACKUP COMPLETED IN", "the backup completed")],
          op="backup"),
     Test("features", "Built-in features", "Built-in features",
